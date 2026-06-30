@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SkyCast — Real-Time Weather Dashboard</title>
+<meta name="description" content="A real-time weather dashboard built with vanilla JavaScript, the Fetch API, and async/await." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⛅</span>
+        <h1>SkyCast</h1>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark or light theme" aria-pressed="false">
+        <span class="theme-icon" aria-hidden="true">🌙</span>
+      </button>
+    </header>
+
+    <main>
+      <section class="search-section" aria-label="City search">
+        <form id="searchForm" class="search-form" role="search" autocomplete="off">
+          <label for="cityInput" class="visually-hidden">Search for a city</label>
+          <input
+            type="text"
+            id="cityInput"
+            name="city"
+            placeholder="Search for a city… (e.g. Tokyo, Delhi, Paris)"
+            aria-label="City name"
+            aria-describedby="searchHint"
+            required
+          />
+          <button type="submit" id="searchBtn" class="btn-primary">
+            <span class="btn-icon" aria-hidden="true">🔍</span>
+            <span>Search</span>
+          </button>
+          <button type="button" id="locateBtn" class="btn-secondary" aria-label="Use my current location" title="Use my current location">
+            <span aria-hidden="true">📍</span>
+          </button>
+        </form>
+        <p id="searchHint" class="search-hint visually-hidden">Type a city name and press search, or use the location button to detect weather automatically.</p>
+
+        <ul id="suggestionList" class="suggestion-list hidden" role="listbox" aria-label="City suggestions"></ul>
+      </section>
+
+      <section id="statusRegion" class="status-region" aria-live="polite">
+        <div id="loadingState" class="state-card hidden">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Fetching live weather data…</p>
+        </div>
+
+        <div id="errorState" class="state-card error-card hidden" role="alert">
+          <span class="state-icon" aria-hidden="true">⚠️</span>
+          <p id="errorMessage">Something went wrong.</p>
+          <button id="retryBtn" class="btn-secondary">Try Again</button>
+        </div>
+
+        <div id="emptyState" class="state-card">
+          <span class="state-icon" aria-hidden="true">🌤️</span>
+          <p>Search for a city to see live weather metrics, or grant location access.</p>
+        </div>
+      </section>
+
+      <section id="dashboard" class="dashboard hidden" aria-label="Weather dashboard">
+
+        <article class="current-card">
+          <div class="current-card-top">
+            <div>
+              <h2 id="cityName">—</h2>
+              <p id="cityMeta" class="city-meta">—</p>
+              <p id="localTime" class="local-time">—</p>
+            </div>
+            <div class="current-icon-temp">
+              <span id="currentIcon" class="weather-icon" aria-hidden="true">☀️</span>
+              <span id="currentTemp" class="current-temp">—°</span>
+            </div>
+          </div>
+          <p id="currentDesc" class="current-desc">—</p>
+          <p id="feelsLike" class="feels-like">Feels like —°</p>
+
+          <div class="unit-toggle" role="group" aria-label="Temperature unit">
+            <button type="button" class="unit-btn active" data-unit="celsius" id="unitC">°C</button>
+            <button type="button" class="unit-btn" data-unit="fahrenheit" id="unitF">°F</button>
+          </div>
+        </article>
+
+        <section class="metrics-grid" aria-label="Detailed metrics">
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">💧</span>
+            <p class="metric-label">Humidity</p>
+            <p class="metric-value"><span id="humidity">—</span>%</p>
+          </div>
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">💨</span>
+            <p class="metric-label">Wind Speed</p>
+            <p class="metric-value"><span id="windSpeed">—</span> <span id="windUnit">km/h</span></p>
+          </div>
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">🧭</span>
+            <p class="metric-label">Wind Direction</p>
+            <p class="metric-value"><span id="windDir">—</span></p>
+          </div>
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">🌡️</span>
+            <p class="metric-label">Pressure</p>
+            <p class="metric-value"><span id="pressure">—</span> hPa</p>
+          </div>
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">☁️</span>
+            <p class="metric-label">Cloud Cover</p>
+            <p class="metric-value"><span id="cloudCover">—</span>%</p>
+          </div>
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">🔆</span>
+            <p class="metric-label">UV Index</p>
+            <p class="metric-value"><span id="uvIndex">—</span></p>
+          </div>
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">🌅</span>
+            <p class="metric-label">Sunrise</p>
+            <p class="metric-value"><span id="sunrise">—</span></p>
+          </div>
+          <div class="metric-card">
+            <span class="metric-icon" aria-hidden="true">🌇</span>
+            <p class="metric-label">Sunset</p>
+            <p class="metric-value"><span id="sunset">—</span></p>
+          </div>
+        </section>
+
+        <section class="hourly-section" aria-label="Hourly forecast">
+          <h3>Next 24 Hours</h3>
+          <div id="hourlyScroll" class="hourly-scroll"></div>
+        </section>
+
+        <section class="daily-section" aria-label="7-day forecast">
+          <h3>7-Day Forecast</h3>
+          <div id="dailyGrid" class="daily-grid"></div>
+        </section>
+
+        <section class="recent-section" aria-label="Recently searched cities">
+          <h3>Recent Searches</h3>
+          <div id="recentList" class="recent-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> — free, no API key required. Built with vanilla JS, Fetch API &amp; async/await.</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
